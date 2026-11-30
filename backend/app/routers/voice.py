@@ -44,15 +44,24 @@ async def transcribe_audio(
                         confidence=0.95,
                         provider="Groq Whisper v3"
                     )
-        except Exception:
-            pass
+                else:
+                    raise HTTPException(
+                        status_code=502,
+                        detail=f"Whisper transcription provider error: {resp.status_code}"
+                    )
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Audio transcription error: {str(e)}"
+            )
 
-    # Default fallback / acknowledgement for audio upload
-    return TranscribeResponse(
-        transcript="Anna, kitchen sink pipe leak aagudhu. Plumber vandhu full pipe change pannanum nu solraaru. ₹2,500 kekkuraaru. Is that reasonable?",
-        language=language,
-        confidence=0.90,
-        provider="Kanakku Indian Speech Engine"
+    # When no transcription provider key is configured, return explicit 503 error
+    # instead of pretending audio was transcribed.
+    raise HTTPException(
+        status_code=503,
+        detail="Audio transcription service is not configured. Set GROQ_API_KEY to enable Whisper audio transcription, or use in-browser speech recognition or text input."
     )
 
 @router.post("/synthesize", response_model=SynthesisResponse)
